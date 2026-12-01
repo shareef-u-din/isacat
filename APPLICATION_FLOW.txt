@@ -1,0 +1,1143 @@
+ISACAT APPLICATION FLOW GUIDE
+=============================
+
+Purpose
+-------
+This document explains the application's flow from startup to every visible
+section. It is intended to be read while navigating the codebase. Paths are
+relative to the repository root.
+
+
+1. THE APPLICATION IN ONE VIEW
+==============================
+
+IsaCat is a Next.js 15 App Router application for a learning/demo catalog.
+
+Browser
+  -> Next.js route (src/app)
+  -> React page/layout/component (src/app, src/features, src/components)
+  -> client state where needed (src/contexts, src/store, component state)
+  -> API client (src/services/api/*-client.ts)
+  -> route handler (src/app/api/**/route.ts)
+  -> route authorization and Zod validation
+  -> service business rules (src/services/*-service.ts)
+  -> repository (src/services/repositories/*-repository.ts)
+  -> mock API and fixture data (src/services/mocks, src/mock-data)
+
+The browser never accesses the repositories or mock storage directly. Browser
+components call internal /api endpoints. Server-rendered pages can call server
+services directly because they are already running on the server.
+
+
+2. WHERE APPLICATION STARTUP BEGINS
+===================================
+
+Running npm run dev starts Next.js. There is no custom React entry file.
+Next.js discovers routes from src/app.
+
+The first rendering boundary is:
+
+  src/app/layout.tsx
+
+For every page, RootLayout does the following:
+
+1. Calls getSessionUser() from src/lib/server-session.ts.
+2. getSessionUser() reads the isacat_demo_session cookie.
+3. It calls verifySessionToken() from src/lib/session.ts.
+4. verifySessionToken() verifies the signed JWT with JOSE.
+5. The verified user, or null, becomes initialUser for AuthProvider.
+6. StoreProvider creates the Redux Toolkit store once for the client.
+7. Bootstrap and global CSS are loaded.
+8. The requested page is rendered inside:
+
+   AuthProvider
+     -> StoreProvider
+       -> requested route
+
+Important files:
+
+  src/app/layout.tsx
+    Root HTML shell and global providers.
+
+  src/contexts/auth-context.tsx
+    Client-side auth state and signIn/signOut methods.
+
+  src/lib/server-session.ts
+    Server-side getSessionUser, requireUser, and requireRole helpers.
+
+  src/lib/session.ts
+    JWT creation/verification and HTTP cookie settings.
+
+  src/store/provider.tsx
+    Creates one Redux store for the browser application.
+
+  src/store/index.ts
+    Registers the products and bundles Redux reducers.
+
+
+3. ROUTE PROTECTION AND ROLE FLOW
+=================================
+
+There are three related protection mechanisms.
+
+3.1 Middleware
+--------------
+
+File:
+
+  src/middleware.ts
+
+Middleware runs before all matched protected navigation requests. Its matcher
+covers:
+
+  /dashboard
+  /products
+  /markets
+  /packs
+  /bundles
+  /pricing
+  /availability
+  /families
+  /variants
+  /facets
+  /admin
+  /forbidden
+
+Flow:
+
+1. Read the session cookie.
+2. Verify the JWT.
+3. Redirect to /login if there is no valid user.
+4. Redirect a non-admin accessing /admin to /forbidden.
+5. Otherwise continue.
+
+3.2 Protected server layout
+---------------------------
+
+File:
+
+  src/app/(protected)/layout.tsx
+
+All protected route folders live under the (protected) route group. The
+parentheses do not appear in the URL. The layout calls requireUser(), then
+wraps the page in AppShell.
+
+  src/components/layout/app-shell.tsx
+    Top bar, user identity, logout button, sidebar, and main content area.
+
+  src/components/layout/app-navigation.tsx
+    Sidebar links and active-route highlighting.
+
+3.3 Server/API authorization
+----------------------------
+
+Pages use:
+
+  requireUser()  -> signed-in user required
+  requireRole()  -> signed-in user plus a specific role required
+
+API endpoints use:
+
+  authorizeCatalogRequest(...) in
+  src/services/api/product-route-auth.ts
+
+The normal API authorization rules are:
+
+  GET/read:
+    Any authenticated user: admin, merchandiser, or analyst.
+
+  POST/PUT/DELETE/write:
+    Admin and merchandiser are allowed.
+    Analyst receives HTTP 403.
+
+This API check is important because hiding a UI button is not sufficient for
+security. The server independently rejects unauthorized writes.
+
+
+4. INITIAL URL AND LOGIN FLOW
+=============================
+
+4.1 Visiting "/"
+----------------
+
+File:
+
+  src/app/page.tsx
+
+The root page redirects to /dashboard.
+
+  No session -> middleware redirects /dashboard to /login.
+  Valid session -> /dashboard renders.
+
+4.2 Visiting "/login"
+---------------------
+
+File:
+
+  src/app/login/page.tsx
+
+The login page renders LoginForm unless a session already exists. If a logged-
+in user visits /login, the page redirects to /dashboard.
+
+Login form flow:
+
+  src/features/auth/components/login-form.tsx
+    -> validates email/password with loginSchema
+    -> useAuth().signIn(credentials)
+
+  src/contexts/auth-context.tsx
+    -> authClient.signIn(credentials)
+
+  src/services/api/auth-client.ts
+    -> POST /api/auth/login
+
+  src/app/api/auth/login/route.ts
+    -> validates body with loginSchema
+    -> calls authenticateDemoUser(...)
+
+  src/services/auth-service.ts
+    -> looks up the user through demoUserRepository
+
+  src/services/repositories/demo-user-repository.ts
+    -> reads and validates src/mock-data/users.json
+
+If the public demo password is valid:
+
+1. createSessionToken() creates an HS256 JWT.
+2. The route sets the HTTP-only isacat_demo_session cookie.
+3. The route returns the public user record.
+4. AuthProvider updates its client user state.
+5. LoginForm replaces the URL with /dashboard and refreshes server data.
+
+If login fails, auth-client.ts maps Axios and response errors into a friendly
+AuthRequestError shown by LoginForm.
+
+4.3 Logout flow
+---------------
+
+File:
+
+  src/features/auth/components/logout-button.tsx
+
+Flow:
+
+  LogoutButton
+    -> AuthProvider.signOut()
+    -> authClient.signOut()
+    -> POST /api/auth/logout
+    -> route clears the session cookie
+    -> client user becomes null
+    -> router.replace("/login")
+    -> router.refresh()
+
+
+5. PROTECTED SHELL AND DASHBOARD
+===============================
+
+After authentication, every protected page follows:
+
+  ProtectedLayout
+    -> requireUser()
+    -> AppShell
+      -> top bar and LogoutButton
+      -> AppNavigation
+      -> section page
+
+The AppShell sidebar exposes:
+
+  /dashboard
+  /families
+  /products
+  /packs
+  /bundles
+  /markets
+  /pricing
+  /availability
+  /variants
+  /facets
+  /admin
+
+5.1 Dashboard
+-------------
+
+File:
+
+  src/app/(protected)/dashboard/page.tsx
+
+Flow:
+
+1. requireUser() loads the signed-in user.
+2. The page displays the role and a static workspace summary.
+3. The primary link opens /products.
+
+This page has no catalog API call.
+
+
+6. FAMILIES SECTION (/families)
+===============================
+
+Page:
+
+  src/app/(protected)/families/page.tsx
+
+Component:
+
+  src/features/families/components/families-workspace.tsx
+
+Page flow:
+
+1. requireUser() obtains the role.
+2. canEdit is true for admin and merchandiser.
+3. FamiliesWorkspace receives canEdit.
+
+Workspace loading flow:
+
+1. Redux dispatches fetchProducts() to load all products.
+2. familyServiceClient.list() calls GET /api/families.
+3. Family records and products are combined to show:
+   - family hierarchy,
+   - product count per family,
+   - selected family,
+   - products assigned to the selected family.
+
+The family tree itself is rendered by:
+
+  src/features/families/components/family-tree.tsx
+
+Family API chain:
+
+  familyServiceClient
+    -> /api/families
+    -> src/app/api/families/route.ts
+    -> authorizeCatalogRequest("family", ...)
+    -> familyService
+    -> familyRepository
+    -> in-memory records seeded from src/mock-data/families.json
+
+Family operations:
+
+  Create family:
+    POST /api/families
+    -> handleFamilyWrite()
+    -> Zod family input validation
+    -> familyService.save()
+    -> validates unique sibling name and hierarchy
+    -> familyRepository.save()
+
+  Edit family:
+    PUT /api/families/:id
+    -> same write helper
+    -> hierarchy and uniqueness checks
+
+  Delete family:
+    DELETE /api/families/:id
+    -> fails if products or child families still reference it
+
+  Move product:
+    POST /api/families/:familyId/products
+    -> familyService.assignProduct()
+    -> productService.setFamily()
+    -> updates the product in mock storage
+
+  Create product in family:
+    Navigates to /products/new?familyId=...
+
+Families are kept in an in-process Map. Products are shared through the
+products Redux slice after the move is completed and refreshed.
+
+
+7. PRODUCTS LIST (/products)
+============================
+
+Page:
+
+  src/app/(protected)/products/page.tsx
+
+Component:
+
+  src/features/products/components/products-workspace.tsx
+
+Page flow:
+
+1. requireUser() obtains the role.
+2. Admin and merchandiser receive canEdit=true.
+3. Analyst receives a read-only list.
+
+Workspace data flow:
+
+  ProductsWorkspace mount
+    -> dispatch(fetchProducts())
+    -> src/store/slices/products-slice.ts
+    -> productServiceClient.list()
+    -> GET /api/products
+    -> productService.list()
+    -> productRepository.findAll()
+    -> mockProductApi.list()
+    -> JSON-seeded in-process Map
+
+Redux owns the loaded product collection. The workspace derives:
+
+  search filter
+  status filter
+  8-row page
+  loading/error states
+
+Actions:
+
+  Product name/details:
+    Link to /products/:id
+
+  Edit icon:
+    Link to /products/:id
+
+  Delete:
+    dispatch(deleteProduct(id))
+    -> DELETE /api/products/:id
+    -> productService checks:
+       variants,
+       bundle membership,
+       pack references,
+       price cards,
+       promotions,
+       unavailability
+    -> deletion fails with 409 if references remain
+    -> Redux removes the entity after success
+
+  Create product:
+    Link to /products/new
+
+Product Redux file:
+
+  src/store/slices/products-slice.ts
+
+It uses createEntityAdapter for normalized storage and exposes list/filter
+selectors plus async fetch/create/update/delete thunks.
+
+
+8. CREATE PRODUCT (/products/new)
+================================
+
+Page:
+
+  src/app/(protected)/products/new/page.tsx
+
+Component:
+
+  src/features/products/components/product-workspace.tsx
+  -> ProductCreate
+  -> ProductForm
+
+File:
+
+  src/features/products/components/product-form.tsx
+
+Page flow:
+
+1. requireUser() checks authentication.
+2. Analyst is redirected to /products.
+3. familyService.list() loads families directly on the server.
+4. searchParams.familyId is used to preselect a family when coming from the
+   Families section.
+5. If no family exists, the component shows a link to /families.
+
+Save flow:
+
+  ProductForm
+    -> React Hook Form + Zod productInputSchema
+    -> dispatch(createProduct(input))
+    -> productServiceClient.create()
+    -> POST /api/products
+    -> productInputSchema validates again on the server
+    -> productService checks family, facet keys, and unique SKU
+    -> productRepository.create()
+    -> mockProductApi.create()
+    -> Redux adds the new product
+    -> router pushes /products/:savedId
+
+
+9. PRODUCT DETAIL WORKSPACE (/products/:id)
+===========================================
+
+Page:
+
+  src/app/(protected)/products/[id]/page.tsx
+
+Component:
+
+  src/features/products/components/product-workspace.tsx
+  -> ProductWorkspace
+
+Server loading flow:
+
+1. requireUser() checks authentication.
+2. The id route parameter is awaited.
+3. Promise.all loads:
+   - productService.getById(id)
+   - familyService.list()
+   - facetService.list()
+4. Missing product triggers Next.js notFound().
+5. canEdit is passed as true for admin and merchandiser.
+
+The workspace has six client-side tabs:
+
+  Details
+    Editable product form or read-only summary.
+    Save dispatches updateProduct()
+    -> PUT /api/products/:id.
+
+  Markets
+    Product marketCodes are edited through the same product update endpoint.
+
+  Facets
+    Product facetKeys are edited through the same product update endpoint.
+    Server prevents removing a facet if an existing variant would become
+    invalid.
+
+  Price Cards
+    Renders embedded CommerceWorkspace(section="pricing") scoped to this
+    product.
+
+  Promotions
+    Renders ProductPromotions, which loads and writes commerce records for
+    this product.
+
+  Availability
+    Renders embedded CommerceWorkspace(section="availability") scoped to
+    this product.
+
+Promotion flow:
+
+  ProductPromotions
+    -> GET /api/commerce
+    -> POST /api/commerce/promotion or PUT/DELETE with :id
+    -> commerceService
+    -> commerceRepository
+    -> mockCommerceApi
+
+Promotion business rules prevent overlapping enabled promotions for the same
+product and market. A percentage or fixed discount is applied only to the
+product preview; pack and bundle prices remain independent.
+
+
+10. SHARED COMMERCE FLOW
+========================
+
+Markets, Packs, Price Cards, and Availability all use:
+
+  src/features/commerce/components/commerce-workspace.tsx
+
+Their page files choose a section:
+
+  /markets
+    src/app/(protected)/markets/page.tsx
+    section="markets"
+
+  /packs
+    src/app/(protected)/packs/page.tsx
+    section="packs"
+
+  /pricing
+    src/app/(protected)/pricing/page.tsx
+    section="pricing"
+
+  /availability
+    src/app/(protected)/availability/page.tsx
+    section="availability"
+
+All four pages call requireUser(). canEdit is true unless the role is analyst.
+The product detail page also embeds this component, but scopes it to one
+product.
+
+Initial commerce data flow:
+
+  CommerceWorkspace
+    -> commerceClient.list()
+    -> GET /api/commerce
+    -> authorizeCatalogRequest("commerce")
+    -> commerceService.snapshot()
+    -> productRepository.findAll()
+    -> bundleRepository.findAll()
+    -> commerceRepository.findAll()
+    -> returns products, bundles, packs, priceCards, promotions,
+       and unavailability
+
+CommerceWorkspace keeps this snapshot in local React state, not Redux.
+
+Shared controls:
+
+  Catalog item: product, pack, or bundle
+  Market: market code and currency
+  Preview date: UTC date string
+
+The preview runs rules from:
+
+  src/features/commerce/commerce-rules.ts
+
+Important rule functions:
+
+  availabilityFor()
+    Combines item status, enabled markets, dated unavailability, pack group
+    availability, and bundle component availability.
+
+  effectivePrice()
+    Finds the one matching, non-overlapping price card.
+
+  effectivePromotion()
+    Finds an enabled promotion for the target, market, and date.
+
+  discountedAmount()
+    Applies the promotion without allowing the result below zero.
+
+
+11. MARKETS SECTION (/markets)
+==============================
+
+File:
+
+  src/app/(protected)/markets/page.tsx
+
+UI:
+
+  CommerceWorkspace section="markets"
+
+Markets are fixed definitions from:
+
+  src/features/markets/market-schema.ts
+
+This page:
+
+1. Lists each configured market and currency.
+2. Counts products whose marketCodes contain that market.
+3. Provides the shared target/market/date preview.
+4. Does not create or edit market definitions.
+
+Product market enablement is changed from the product's Markets tab.
+
+
+12. PACKS SECTION (/packs)
+==========================
+
+File:
+
+  src/app/(protected)/packs/page.tsx
+
+UI:
+
+  CommerceWorkspace section="packs"
+
+Packs are configurable catalog items. A pack has:
+
+  marketCodes
+  status
+  groups
+  minimum and maximum selections per group
+  product options and quantities
+  allocation percentage per group
+
+Pack CRUD flow:
+
+  PackForm
+    -> commerceClient.save({ kind: "pack", input })
+    -> POST /api/commerce/pack
+       or PUT /api/commerce/pack/:id
+    -> handleCommerceWrite()
+    -> commerce mutation schema
+    -> commerceService.save()
+    -> validates unique SKU and existing product references
+    -> commerceRepository.save()
+    -> mockCommerceApi.save()
+
+Delete:
+
+  DELETE /api/commerce/pack/:id
+  -> fails if price cards or unavailability still target the pack.
+
+Pack configuration/quote flow:
+
+  PackConfiguration
+    -> commerceClient.quotePack(packId, configuration)
+    -> POST /api/packs/:id/configuration
+    -> packConfigurationSchema validates market/date/selections
+    -> commerceService.snapshot()
+    -> createPackQuote()
+
+  src/features/packs/pack-pricing.ts
+
+Quote rules:
+
+1. The pack itself must be available for the selected market and date.
+2. Exactly one selection must be provided for every group.
+3. Selection count must obey each group's min/max.
+4. Selected option IDs must belong to the group.
+5. Every selected product must be available.
+6. An effective pack price card must exist.
+7. Retail and member totals are allocated to groups by allocationPercent.
+8. Group totals are allocated to selected product quantities.
+9. Rounding remainder is distributed deterministically.
+10. The returned per-line quote includes totals and unit-cent breakdowns.
+
+The pack price comes from its pack price card. It is not calculated by adding
+the product prices.
+
+
+13. BUNDLES SECTION (/bundles)
+==============================
+
+Page:
+
+  src/app/(protected)/bundles/page.tsx
+
+Component:
+
+  src/features/bundles/components/bundles-workspace.tsx
+
+Unlike packs, bundles are fixed compositions: every listed product and
+quantity belongs to the bundle.
+
+Loading:
+
+  BundlesWorkspace
+    -> dispatch(fetchBundles())
+    -> bundleServiceClient -> GET /api/bundles
+    -> bundleService -> bundleRepository -> mockBundleApi
+
+It also dispatches fetchProducts() so bundle item IDs can be displayed as
+product names.
+
+Redux owns bundles:
+
+  src/store/slices/bundles-slice.ts
+
+Create/update form:
+
+  src/features/bundles/components/bundle-form.tsx
+
+Bundle operations:
+
+  POST /api/bundles
+  PUT  /api/bundles/:id
+  DELETE /api/bundles/:id
+
+Business rules:
+
+1. Every item must reference an existing product.
+2. Bundle SKU must be unique.
+3. A bundle cannot be deleted while commerce price-card, promotion, or
+   unavailability records reference it.
+
+Bundles can participate in the shared commerce preview and can receive price
+cards and unavailability periods. Availability requires every component
+product to be available.
+
+
+14. PRICE CARDS SECTION (/pricing)
+==================================
+
+File:
+
+  src/app/(protected)/pricing/page.tsx
+
+UI:
+
+  CommerceWorkspace section="pricing"
+
+The section displays price cards for the selected market. It can create, edit,
+and delete dated prices for a product, pack, or bundle.
+
+Write flow:
+
+  POST   /api/commerce/price-card
+  PUT    /api/commerce/price-card/:id
+  DELETE /api/commerce/price-card/:id
+
+Form:
+
+  src/features/commerce/components/period-form.tsx
+
+Rules:
+
+1. Target must exist.
+2. Market currency must be valid.
+3. Retail and member prices are stored as integer minor units.
+4. Price-card periods for the same target and market cannot overlap.
+5. effectivePrice() selects the card that contains the preview date.
+
+If there is no effective card, the preview explicitly says that the item has
+no price; it does not treat missing pricing as zero.
+
+
+15. UNAVAILABILITY SECTION (/availability)
+===========================================
+
+File:
+
+  src/app/(protected)/availability/page.tsx
+
+UI:
+
+  CommerceWorkspace section="availability"
+
+The section manages explicit unavailability periods for products, packs, or
+bundles.
+
+Write flow:
+
+  POST   /api/commerce/unavailability
+  PUT    /api/commerce/unavailability/:id
+  DELETE /api/commerce/unavailability/:id
+
+A period contains:
+
+  target
+  market
+  reason
+  validFrom
+  optional validTo
+
+The date preview combines explicit periods with other availability checks:
+
+  Product:
+    active status + market enabled + no active exclusion.
+
+  Pack:
+    pack checks + enough available products for every group minimum.
+
+  Bundle:
+    bundle checks + every component product available.
+
+
+16. VARIANTS SECTION (/variants)
+================================
+
+Page:
+
+  src/app/(protected)/variants/page.tsx
+
+Component:
+
+  src/features/variants/components/variants-workspace.tsx
+
+Loading runs three data flows:
+
+1. facetServiceClient.list() -> GET /api/facets
+2. variantServiceClient.list() -> GET /api/variants
+3. dispatch(fetchProducts()) -> GET /api/products
+
+Facet and variant results stay in local component state. Products come from
+Redux.
+
+Create variant flow:
+
+  VariantForm
+    -> a dynamic Zod schema is generated from the selected product's facets
+    -> variantServiceClient.create()
+    -> POST /api/variants
+    -> variantService.create()
+    -> validates product and assigned facet fields
+    -> validates unique variant SKU
+    -> variantRepository
+    -> mockVariantApi
+
+Only facets assigned to a product appear in its variant form. That assignment
+is edited in /products/:id under the Facets tab.
+
+Important relationship:
+
+  facet definition
+    -> linked to product.facetKeys
+    -> becomes a dynamic field in VariantForm
+    -> stored in variant.attributes
+
+The server prevents changing a product's facet assignments if that change
+would invalidate an existing variant.
+
+
+17. FACETS SECTION (/facets)
+============================
+
+Page:
+
+  src/app/(protected)/facets/page.tsx
+
+Component:
+
+  src/features/facets/components/facet-library.tsx
+
+Flow:
+
+  FacetLibrary mount
+    -> facetServiceClient.list()
+    -> GET /api/facets
+    -> authorizeCatalogRequest("facet")
+    -> facetService.list()
+    -> facetRepository
+    -> mockFacetApi
+    -> src/mock-data/facets.json
+
+Facet definitions are read-only in this application. They describe select,
+number, text, and boolean fields and their constraints. They are linked to
+products and consumed by the variant form.
+
+
+18. ADMIN AND FORBIDDEN FLOWS
+=============================
+
+18.1 /admin
+-----------
+
+File:
+
+  src/app/(protected)/admin/page.tsx
+
+Flow:
+
+1. Middleware redirects non-admin users to /forbidden.
+2. The page independently calls requireRole("admin") on the server.
+3. Admin sees a static role-protection demonstration.
+
+This is defense in depth: both route middleware and the page validate access.
+
+18.2 /forbidden
+---------------
+
+File:
+
+  src/app/(protected)/forbidden/page.tsx
+
+It displays an access-denied explanation and a link to /dashboard. The route is
+authenticated because it is under the protected layout.
+
+
+19. COMPLETE API ENDPOINT MAP
+=============================
+
+Auth:
+
+  POST /api/auth/login
+  POST /api/auth/logout
+
+Products:
+
+  GET    /api/products
+  POST   /api/products
+  GET    /api/products/:id
+  PUT    /api/products/:id
+  DELETE /api/products/:id
+
+Families:
+
+  GET    /api/families
+  POST   /api/families
+  PUT    /api/families/:id
+  DELETE /api/families/:id
+  POST   /api/families/:familyId/products
+  DELETE /api/families/:familyId/products/:productId
+
+The last family DELETE endpoint intentionally rejects removing a product
+from its family without assigning another family, because every product must
+belong to one family.
+
+Bundles:
+
+  GET    /api/bundles
+  POST   /api/bundles
+  GET    /api/bundles/:id
+  PUT    /api/bundles/:id
+  DELETE /api/bundles/:id
+
+Variants:
+
+  GET  /api/variants
+  POST /api/variants
+
+Facets:
+
+  GET /api/facets
+
+Commerce:
+
+  GET /api/commerce
+    Snapshot: products + bundles + packs + price cards + promotions +
+    unavailability.
+
+  POST   /api/commerce/:kind
+  PUT    /api/commerce/:kind/:id
+  DELETE /api/commerce/:kind/:id
+
+  Valid kinds:
+    pack
+    price-card
+    promotion
+    unavailability
+
+Pack quote:
+
+  POST /api/packs/:id/configuration
+
+
+20. VALIDATION AND ERROR FLOW
+=============================
+
+Validation happens in layers:
+
+1. Browser forms use Zod schemas, often through React Hook Form.
+2. API client methods validate outgoing data and parse successful responses.
+3. Route handlers parse unknown request JSON.
+4. Services enforce cross-record business rules.
+5. Repositories parse data returned by mock APIs.
+
+Typical API status behavior:
+
+  400  malformed JSON or invalid field input
+  401  no valid session
+  403  analyst attempted a write
+  404  record does not exist
+  409  duplicate or conflicting record/reference
+  422  valid shape, but business rule is not satisfied
+
+API clients convert Axios and Zod failures into user-facing errors. The UI
+displays those errors near the relevant form or list and usually offers a
+retry for read failures.
+
+
+21. DATA AND STATE OWNERSHIP
+============================
+
+Auth:
+
+  Server source:
+    JWT cookie verified by src/lib/session.ts
+
+  Client source:
+    AuthProvider state in src/contexts/auth-context.tsx
+
+Products:
+
+  Redux source:
+    src/store/slices/products-slice.ts
+
+  Used by:
+    Products list, Families, Bundles, Variants.
+
+Bundles:
+
+  Redux source:
+    src/store/slices/bundles-slice.ts
+
+  Used by:
+    Bundles workspace.
+
+Families:
+
+  Local React state in FamiliesWorkspace.
+
+Variants and facets:
+
+  Local React state in VariantsWorkspace / FacetLibrary.
+
+Commerce:
+
+  Local catalog snapshot state in CommerceWorkspace.
+
+Product detail state:
+
+  Initial product/families/facets are server-loaded.
+  Current product, active tab, and notices are local client state.
+
+Persistent-like demo storage:
+
+  Most mock APIs and familyRepository use module-level arrays or Map objects,
+  initially seeded from src/mock-data/*.json.
+
+  These are process-memory stores, not a real database. Writes survive while
+  the server process/module remains alive, but they are not committed to the
+  JSON files and are reset when the process restarts or the modules are
+  reinitialized.
+
+
+22. FAST NAVIGATION CHECKLIST
+=============================
+
+If you are following a screen:
+
+1. Start at the route folder:
+   src/app/(protected)/<section>/page.tsx
+
+2. Find the feature component imported by that page:
+   src/features/<section>/components
+
+3. Find the state:
+   - Redux dispatch/selectors, or
+   - useState/useEffect in the component.
+
+4. Follow API client imports:
+   src/services/api/*-client.ts
+
+5. Match the client URL to:
+   src/app/api/**/route.ts
+
+6. Follow the service call:
+   src/services/*-service.ts
+
+7. Follow repository storage:
+   src/services/repositories/*
+   src/services/mocks/*
+   src/mock-data/*
+
+If you are following authentication:
+
+1. middleware.ts
+2. lib/server-session.ts
+3. lib/session.ts
+4. features/auth/components
+5. contexts/auth-context.tsx
+6. services/api/auth-client.ts
+7. app/api/auth routes
+8. services/auth-service.ts
+
+If you are following price or availability behavior:
+
+1. features/commerce/components/commerce-workspace.tsx
+2. features/commerce/commerce-rules.ts
+3. features/packs/pack-pricing.ts for pack quotes
+4. services/commerce-service.ts
+5. app/api/commerce routes
+
+
+23. COMMON POINTS OF CONFUSION
+=============================
+
+1. Route groups are not URL folders.
+   src/app/(protected)/products/page.tsx maps to /products, not
+   /(protected)/products.
+
+2. The root layout does not mean every page is protected.
+   Protection comes from middleware plus the (protected) layout.
+
+3. There are both server and browser auth reads.
+   server-session.ts verifies on the server; AuthProvider keeps the signed-in
+   user available to client components.
+
+4. Products and bundles use Redux; most other sections use local state.
+   This is intentional in the current codebase, not a universal rule.
+
+5. commerceClient.list() loads a complete commerce snapshot, even when only
+   the pricing or availability section is open.
+
+6. A page-level role check and an API role check solve different problems.
+   The page controls navigation; the API protects direct requests.
+
+7. API clients and server services have similarly named responsibilities.
+   *-client.ts runs in the browser.
+   *-service.ts runs on the server.
+
+8. The mock-data JSON files are seed data only.
+   Runtime changes occur in memory and do not edit those JSON files.
+
+9. Packs and bundles are different.
+   Packs allow group choices and distribute one pack price.
+   Bundles contain fixed products and quantities.
+
+10. Price, promotion, and availability are separate calculations.
+    A valid price does not imply availability, and availability does not
+    imply a price exists.
