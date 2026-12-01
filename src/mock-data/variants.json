@@ -1,0 +1,54 @@
+[
+  {
+    "id": "variant-2001",
+    "productId": "product-1001",
+    "sku": "ISA10001-CHOC-500",
+    "status": "active",
+    "attributes": {
+      "flavor": "Chocolate",
+      "packageSize": "500 g",
+      "servings": 15,
+      "plantBased": false
+    },
+    "updatedAt": "2026-10-12T10:10:00.000Z"
+  },
+  {
+    "id": "variant-2002",
+    "productId": "product-1001",
+    "sku": "ISA10001-CHOC-750",
+    "status": "active",
+    "attributes": {
+      "flavor": "Chocolate",
+      "packageSize": "750 g",
+      "servings": 22,
+      "plantBased": false
+    },
+    "updatedAt": "2026-10-10T09:30:00.000Z"
+  },
+  {
+    "id": "variant-2003",
+    "productId": "product-1002",
+    "sku": "ISA10002-VAN-500",
+    "status": "active",
+    "attributes": {
+      "flavor": "Vanilla",
+      "packageSize": "500 g",
+      "servings": 15,
+      "plantBased": true
+    },
+    "updatedAt": "2026-10-08T14:15:00.000Z"
+  },
+  {
+    "id": "variant-2004",
+    "productId": "product-1003",
+    "sku": "ISA10003-BERRY-300",
+    "status": "draft",
+    "attributes": {
+      "flavor": "Berry",
+      "packageSize": "300 g",
+      "servings": 10,
+      "plantBased": true
+    },
+    "updatedAt": "2026-10-07T08:45:00.000Z"
+  }
+]

@@ -1,0 +1,85 @@
+[
+  {
+    "id": "bundle-2001",
+    "sku": "BND-STARTER-01",
+    "name": "Daily Nutrition Starter",
+    "description": "A starter set of everyday nutrition products.",
+    "status": "active",
+    "items": [
+      {
+        "id": "item-2001-a1",
+        "productId": "product-1001",
+        "quantity": 1
+      },
+      {
+        "id": "item-2001-a2",
+        "productId": "product-1004",
+        "quantity": 1
+      }
+    ],
+    "markets": [
+      {
+        "id": "market-2001-us",
+        "marketCode": "US",
+        "sku": "BND-STARTER-US",
+        "currency": "USD",
+        "enabled": true
+      },
+      {
+        "id": "market-2001-ca",
+        "marketCode": "CA",
+        "sku": "BND-STARTER-CA",
+        "currency": "CAD",
+        "enabled": true
+      },
+      {
+        "id": "market-2001-de",
+        "marketCode": "DE",
+        "sku": "BND-STARTER-DE",
+        "currency": "EUR",
+        "enabled": true
+      },
+      {
+        "id": "market-2001-fr",
+        "marketCode": "FR",
+        "sku": "BND-STARTER-FR",
+        "currency": "EUR",
+        "enabled": true
+      },
+      {
+        "id": "market-2001-nl",
+        "marketCode": "NL",
+        "sku": "BND-STARTER-NL",
+        "currency": "EUR",
+        "enabled": true
+      }
+    ],
+    "updatedAt": "2026-10-12T10:00:00.000Z"
+  },
+  {
+    "id": "bundle-2002",
+    "sku": "BND-WELLNESS-02",
+    "name": "Wellness Essentials",
+    "description": "A fixed set of beverage and supplement products.",
+    "status": "draft",
+    "items": [
+      {
+        "id": "item-2002-a1",
+        "productId": "product-1005",
+        "quantity": 1
+      },
+      {
+        "id": "item-2002-a2",
+        "productId": "product-1008",
+        "quantity": 1
+      },
+      {
+        "id": "item-2002-b1",
+        "productId": "product-1004",
+        "quantity": 1
+      }
+    ],
+    "markets": [],
+    "updatedAt": "2026-10-10T09:30:00.000Z"
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "key": "flavor",
+    "label": "Flavor",
+    "type": "select",
+    "required": true,
+    "options": ["Chocolate", "Vanilla", "Berry", "Citrus"]
+  },
+  {
+    "key": "packageSize",
+    "label": "Package size",
+    "type": "text",
+    "required": true,
+    "maxLength": 32
+  },
+  {
+    "key": "servings",
+    "label": "Servings",
+    "type": "number",
+    "required": true,
+    "min": 1,
+    "max": 60
+  },
+  {
+    "key": "plantBased",
+    "label": "Plant based",
+    "type": "boolean",
+    "required": false
+  }
+]

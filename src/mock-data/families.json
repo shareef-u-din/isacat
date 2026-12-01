@@ -1,0 +1,51 @@
+[
+  {
+    "id": "family-nutrition",
+    "name": "Nutrition",
+    "description": "Nutrition products and meal support.",
+    "parentId": null,
+    "sortOrder": 1
+  },
+  {
+    "id": "family-shakes",
+    "name": "Shakes",
+    "description": "Ready-to-mix nutrition shakes.",
+    "parentId": "family-nutrition",
+    "sortOrder": 1
+  },
+  {
+    "id": "family-bars",
+    "name": "Bars",
+    "description": "Portable nutrition and protein bars.",
+    "parentId": "family-nutrition",
+    "sortOrder": 2
+  },
+  {
+    "id": "family-powders",
+    "name": "Powders",
+    "description": "Powdered nutrition and smoothie products.",
+    "parentId": "family-nutrition",
+    "sortOrder": 3
+  },
+  {
+    "id": "family-wellness",
+    "name": "Wellness",
+    "description": "Wellness, hydration, and daily care products.",
+    "parentId": null,
+    "sortOrder": 2
+  },
+  {
+    "id": "family-supplements",
+    "name": "Supplements",
+    "description": "Vitamins and other dietary supplements.",
+    "parentId": "family-wellness",
+    "sortOrder": 1
+  },
+  {
+    "id": "family-beverages",
+    "name": "Beverages",
+    "description": "Teas and hydration beverages.",
+    "parentId": "family-wellness",
+    "sortOrder": 2
+  }
+]

@@ -1,0 +1,94 @@
+{
+  "packs": [
+    {
+      "id": "pack-3001",
+      "sku": "PACK-DAILY-01",
+      "name": "Daily Essentials Pack",
+      "status": "active",
+      "marketCodes": ["US", "CA", "DE", "FR", "NL"],
+      "groups": [
+        {
+          "id": "pack-group-shakes",
+          "name": "Choose a shake",
+          "minSelection": 1,
+          "maxSelection": 1,
+          "allocationPercent": 70,
+          "items": [
+            {
+              "id": "pack-option-chocolate",
+              "productId": "product-1001",
+              "quantity": 2
+            },
+            {
+              "id": "pack-option-vanilla",
+              "productId": "product-1002",
+              "quantity": 2
+            }
+          ]
+        },
+        {
+          "id": "pack-group-daily",
+          "name": "Daily supplement",
+          "minSelection": 1,
+          "maxSelection": 1,
+          "allocationPercent": 30,
+          "items": [
+            {
+              "id": "pack-option-daily",
+              "productId": "product-1004",
+              "quantity": 1
+            }
+          ]
+        }
+      ],
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "priceCards": [
+    {
+      "id": "price-4001",
+      "target": { "kind": "product", "id": "product-1001" },
+      "marketCode": "US",
+      "currency": "USD",
+      "retailMinor": 4999,
+      "memberMinor": 3999,
+      "validFrom": "2026-01-01",
+      "validTo": null,
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "price-4002",
+      "target": { "kind": "pack", "id": "pack-3001" },
+      "marketCode": "CA",
+      "currency": "CAD",
+      "retailMinor": 13900,
+      "memberMinor": 11900,
+      "validFrom": "2026-01-01",
+      "validTo": null,
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "price-4003",
+      "target": { "kind": "bundle", "id": "bundle-2001" },
+      "marketCode": "DE",
+      "currency": "EUR",
+      "retailMinor": 7900,
+      "memberMinor": 6900,
+      "validFrom": "2026-01-01",
+      "validTo": null,
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "promotions": [],
+  "unavailability": [
+    {
+      "id": "unavailable-5001",
+      "target": { "kind": "product", "id": "product-1004" },
+      "marketCode": "FR",
+      "reason": "Demo market relabeling period.",
+      "validFrom": "2026-01-01",
+      "validTo": null,
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "demo-admin",
+    "name": "Alex Morgan",
+    "email": "admin@catalog.example",
+    "role": "admin",
+    "demoPassword": "catalog-demo-2022"
+  },
+  {
+    "id": "demo-merchandiser",
+    "name": "Jordan Lee",
+    "email": "merchandiser@catalog.example",
+    "role": "merchandiser",
+    "demoPassword": "catalog-demo-2022"
+  },
+  {
+    "id": "demo-analyst",
+    "name": "Sam Rivera",
+    "email": "analyst@catalog.example",
+    "role": "analyst",
+    "demoPassword": "catalog-demo-2022"
+  }
+]

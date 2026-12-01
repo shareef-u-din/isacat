@@ -1,0 +1,137 @@
+[
+  {
+    "id": "product-1001",
+    "sku": "ISA10001",
+    "name": "Chocolate Shake",
+    "facetKeys": ["flavor", "packageSize", "servings", "plantBased"],
+    "description": "Rich chocolate-flavored nutrition shake.",
+    "productType": "Product",
+    "familyId": "family-shakes",
+    "status": "active",
+    "marketData": [],
+    "updatedAt": "2026-10-12T10:00:00.000Z"
+  },
+  {
+    "id": "product-1002",
+    "sku": "ISA10002",
+    "name": "Vanilla Shake",
+    "facetKeys": ["flavor", "packageSize", "servings", "plantBased"],
+    "description": "Classic vanilla-flavored nutrition shake.",
+    "productType": "Product",
+    "familyId": "family-shakes",
+    "status": "active",
+    "marketData": [],
+    "updatedAt": "2026-10-10T09:30:00.000Z"
+  },
+  {
+    "id": "product-1003",
+    "sku": "ISA10003",
+    "name": "Berry Blend",
+    "facetKeys": ["flavor", "packageSize", "servings", "plantBased"],
+    "description": "Berry-flavored protein and fiber blend.",
+    "productType": "Product",
+    "familyId": "family-powders",
+    "status": "draft",
+    "marketData": [],
+    "updatedAt": "2026-10-08T14:15:00.000Z"
+  },
+  {
+    "id": "product-1004",
+    "sku": "ISA10004",
+    "name": "Daily Multivitamin",
+    "description": "Daily multivitamin and mineral supplement.",
+    "productType": "Product",
+    "familyId": "family-supplements",
+    "status": "active",
+    "marketData": [],
+    "updatedAt": "2026-10-07T08:45:00.000Z"
+  },
+  {
+    "id": "product-1005",
+    "sku": "ISA10005",
+    "name": "Hydration Mix",
+    "description": "Citrus hydration drink mix.",
+    "productType": "Product",
+    "familyId": "family-beverages",
+    "status": "archived",
+    "marketData": [],
+    "updatedAt": "2026-09-29T11:20:00.000Z"
+  },
+  {
+    "id": "product-1006",
+    "sku": "ISA10006",
+    "name": "Protein Bar",
+    "description": "Chocolate protein bar with almond pieces.",
+    "productType": "Product",
+    "familyId": "family-bars",
+    "status": "active",
+    "marketData": [],
+    "updatedAt": "2026-09-24T16:05:00.000Z"
+  },
+  {
+    "id": "product-1007",
+    "sku": "ISA10007",
+    "name": "Aloe Concentrate",
+    "description": "Concentrated aloe beverage.",
+    "productType": "Product",
+    "familyId": "family-supplements",
+    "status": "draft",
+    "marketData": [],
+    "updatedAt": "2026-09-21T12:50:00.000Z"
+  },
+  {
+    "id": "product-1008",
+    "sku": "ISA10008",
+    "name": "Herbal Tea",
+    "description": "Caffeine-free herbal tea blend.",
+    "productType": "Product",
+    "familyId": "family-beverages",
+    "status": "active",
+    "marketData": [],
+    "updatedAt": "2026-09-17T10:10:00.000Z"
+  },
+  {
+    "id": "product-1009",
+    "sku": "ISA10009",
+    "name": "Oatmeal Mix",
+    "description": "Warm cinnamon instant oatmeal.",
+    "productType": "Product",
+    "familyId": "family-powders",
+    "status": "active",
+    "marketData": [],
+    "updatedAt": "2026-09-14T07:25:00.000Z"
+  },
+  {
+    "id": "product-1010",
+    "sku": "ISA10010",
+    "name": "Green Superfood",
+    "description": "Greens powder for smoothies.",
+    "productType": "Product",
+    "familyId": "family-powders",
+    "status": "draft",
+    "marketData": [],
+    "updatedAt": "2026-09-08T13:40:00.000Z"
+  },
+  {
+    "id": "product-1011",
+    "sku": "ISA10011",
+    "name": "Omega Supplement",
+    "description": "Plant-based omega fatty acid softgels.",
+    "productType": "Product",
+    "familyId": "family-supplements",
+    "status": "active",
+    "marketData": [],
+    "updatedAt": "2026-09-02T15:00:00.000Z"
+  },
+  {
+    "id": "product-1012",
+    "sku": "ISA10012",
+    "name": "Vanilla Protein Bar",
+    "description": "Vanilla protein bar with crisp rice.",
+    "productType": "Product",
+    "familyId": "family-bars",
+    "status": "archived",
+    "marketData": [],
+    "updatedAt": "2026-08-27T09:10:00.000Z"
+  }
+]
